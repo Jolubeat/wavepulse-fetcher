@@ -78,7 +78,7 @@ async function group(g) {
 // What to renew (2026-11-27): GitHub ran this "hourly" schedule only ~3 times a day, so a fixed slice per hour left
 // most bundles never renewed. Now each run asks the server how old each bundle/group is and renews the OLDEST ones
 // first (up to MAX_BUNDLES and MAX_GROUPS), whatever hour GitHub runs it. If the server cannot say, the hour's slice.
-const MAX_BUNDLES = 24, MAX_GROUPS = 6, FRESH_MS = 20 * 3600 * 1000;
+const MAX_BUNDLES = 36, MAX_GROUPS = 6, FRESH_MS = 20 * 3600 * 1000;
 let ages = null;
 try {
   const r = await fetch(`${SERVER}/api/admin/ages`, { headers: { 'X-Ingest-Token': TOKEN || '' } });
