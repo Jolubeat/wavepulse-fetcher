@@ -1,18 +1,4 @@
-"""
-World wind and waves for the WavePulse maps (owner, 2026-11-28: "the whole world, like we had"), from NOAA's global
-models instead of point requests to Open-Meteo (0 Open-Meteo requests):
-  - wind at 10 m: GFS 1.00 degree (NOMADS grib filter "gfs_1p00"), UGRD/VGRD;
-  - waves: GFS-Wave global 0.25 degree (grib filter "gfswave"), HTSGW / DIRPW / PERPW, thinned to 1 degree.
-NOAA/NWS data are public domain (weather.gov/disclaimer); the app credits "NOAA GFS" and never presents them as its own.
-NOMADS asks for a 10 s wait between fetches and for subsets only (nomads.ncep.noaa.gov/info.php?page=gribfilter):
-one variable subset per file, 10 s apart, ~20 requests per run, every 6 h.
-
-Output, per forecast hour i (0..8 = +0..+24 h, 3-hourly), gzip JSON PUT to the site's server (same ingest as fetch.mjs):
-  wind/<i>: {t, nx, ny, lat0, lon0, d, u, v}  u/v in 0.5 m/s steps as int8, base64, rows north->south, lon 0..359
-  wave/<i>: {t, nx, ny, lat0, lon0, d, hs, dir, per}  uint8: hs 0.1 m, dir 2 degrees (from), per 0.1 s; 255 = land/none
-  gfs:      {at, cycle, times: [...], wave: bool}   written last, so the phone never sees a half-made set.
-Run on GitHub Actions only (never from the owner's work PC). Needs INGEST_TOKEN; WAVEPULSE_SERVER optional.
-"""
+"""World files for the WavePulse maps. Data: NOAA/NWS, public domain. Needs INGEST_TOKEN."""
 import base64, datetime as dt, gzip, json, os, sys, time, urllib.request
 import numpy as np
 import pygrib
@@ -21,7 +7,7 @@ SERVER = os.environ.get("WAVEPULSE_SERVER", "https://wavepulse.yoga-app.workers.
 TOKEN = os.environ.get("INGEST_TOKEN", "")
 UA = {"User-Agent": "WavePulse map wind (free non-commercial beach forecast; github.com/Jolubeat/wavepulse-fetcher)"}
 HOURS = list(range(0, 25, 3))
-WAIT = 10  # seconds between NOMADS fetches (their rule)
+WAIT = 10
 last = [0.0]
 
 
@@ -78,7 +64,6 @@ b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 def main():
     if not TOKEN: sys.exit("INGEST_TOKEN missing")
     now = dt.datetime.now(dt.timezone.utc)
-    # Newest cycle that is published (about 3.5-5 h after its time): try the last ones, newest first.
     for back in range(4, 30, 6):
         c = now - dt.timedelta(hours=back)
         c = c.replace(hour=c.hour // 6 * 6, minute=0, second=0, microsecond=0)
@@ -107,7 +92,7 @@ def main():
             if hs is None or di is None or pe is None or wg is None:
                 print("waves missing", fh, list(wf)); wave_ok = False
             else:
-                step = max(1, round(1.0 / abs(wg[0][1, 0] - wg[0][0, 0])))  # thin to ~1 degree
+                step = max(1, round(1.0 / abs(wg[0][1, 0] - wg[0][0, 0])))
                 hs, di, pe = hs[::step, ::step], di[::step, ::step], pe[::step, ::step]
                 wl, wo = wg[0][::step, ::step], wg[1][::step, ::step]
                 enc = lambda a, k, top: np.where(np.isnan(a), 255, np.clip(np.round(a * k), 0, top)).astype("uint8")

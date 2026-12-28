@@ -1,20 +1,4 @@
-"""
-Sea for the far days (day 9 to day 15) of the WavePulse forecast (owner, 2026-12-28: "we promise 16 days and only give the
-sea for a week"). Source: ECMWF open data, wave ENSEMBLE (stream waef, 50 runs of the same model), CC BY 4.0, read from
-ECMWF's public copy on Google Cloud. 0 Open-Meteo requests.
-
-Why the ensemble and not one run: measured 2026-12-28 (validation/longo_prazo) against the model's own later analysis at
-2 262 sea cells next to beaches: at day 14 one run is within 0.3 m / 20 % of the sea 54 % of the time, the mean of the runs 61 %.
-
-For every sea cell within two cells of land: for each LOCAL day (06-20 h, sun time of the longitude), the daylight mean of
-each run, then hs = mean of the runs, lo/hi = the 10th and 90th percentile of the runs, per = peak period, tm = mean period and
-dir = direction, weighted by energy. Nothing is extrapolated here: a day without a daylight step, or with too few runs, is "no data".
-
-Output, blocks of 30 x 30 degrees (b = row*12 + column, row 0 = 90N..60N, column 0 = 0..30E), gzip JSON, key far/<b>:
-  {run, dates:[...], cell: base64 uint32 (row*1440+col of the 0.25 grid from 90N 180W), hs, lo, hi (0.05 m), per, tm (0.2 s),
-   dir (2 degrees, from)}  each uint8, days x cells, 255 = no data.
-Runs on GitHub Actions. Needs INGEST_TOKEN. For a test: RUNS=4 (fewer runs), DRY=<folder> (writes files, sends nothing).
-"""
+"""Files for the last days of WavePulse. Contains modified ECMWF open data, CC BY 4.0. Needs INGEST_TOKEN."""
 import base64, datetime as dt, gzip, json, os, sys, time, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -27,7 +11,7 @@ BASE = "https://storage.googleapis.com/ecmwf-open-data"
 UA = {"User-Agent": "WavePulse far days (free non-commercial beach forecast)"}
 FIRST, DAYS = 9, 7
 STEPS = list(range(204, 361, 6))
-NEED = 0.8  # share of the runs that must have answered
+NEED = 0.8
 
 
 def get(url, rng=None, tries=3):
@@ -147,7 +131,6 @@ def main():
     t = time.time(); run = newest_run(); print("run", run, flush=True)
     x = next(x for x in map(json.loads, get(base(run, 360) + ".index").decode().splitlines()) if x["param"] == "swh")
     cells, lat, lon = coast(get(base(run, 360) + ".grib2", f"bytes={x['_offset']}-{x['_offset'] + x['_length'] - 1}"))
-    # Two workers per core: half of the time is waiting for the network.
     with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2 * (os.cpu_count() or 2)))) as ex:
         steps = list(ex.map(one_step, [(run, s, cells) for s in STEPS]))
     bad = [s for s, r in steps if r is None]
@@ -160,7 +143,6 @@ def main():
     lon360, size, blocks = lon % 360, 0, 0
     for b in range(72):
         top, left = 90 - 30 * (b // 12), 30 * (b % 12)
-        # A little over the edge, so a beach near it still finds its nearest sea.
         q = np.flatnonzero((lat <= top + .75) & (lat >= top - 30.75) & (((lon360 - left + .75) % 360) <= 31.5))
         if not len(q): continue
         size += put(f"far/{b}", {"run": run.strftime("%Y-%m-%dT%HZ"), "dates": dates, "cell": b64(cells[q].astype("<u4")), **{k: b64(v[:, q]) for k, v in enc.items()}})

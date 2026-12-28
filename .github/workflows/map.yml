@@ -1,0 +1,19 @@
+name: map
+on:
+  schedule:
+    - cron: '50 8,20 * * *'
+  workflow_dispatch:
+concurrency: { group: map, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy
+      - run: python sea_map.py
+        env:
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}

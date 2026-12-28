@@ -1,14 +1,4 @@
-// WavePulse fetcher: a second, independent source of forecast data for the WavePulse server (free, non-commercial).
-// Runs every hour on GitHub Actions. It asks Open-Meteo (open-meteo.com, CC BY 4.0) for the requests listed in
-// plan.json and hands the answers to the WavePulse server, in the format the server stores. No dependencies.
-//
-// Each hour (UTC hour h) does a slice, so the whole list is covered once a day within the free daily limits:
-//   - the bundles "fcb:h:*": full forecasts of ~25 beaches, stored as bundles of 12 (one storage write per bundle:
-//     the server's free storage allows 1 000 writes a day, 2026-11-23)
-//   - while h < number of groups: group h of short forecasts     (1 group)
-// One request at a time. On "too many requests" it waits a minute once; on the daily limit it stops until next hour.
-//
-// Needs the secret INGEST_TOKEN (repository secret). Optional: WAVEPULSE_SERVER, FORCE_HOUR (for a test run).
+// WavePulse fetcher. Weather data by Open-Meteo.com, CC BY 4.0. Needs INGEST_TOKEN.
 import { readFileSync } from 'node:fs';
 
 const SERVER = process.env.WAVEPULSE_SERVER || 'https://wavepulse.yoga-app.workers.dev';

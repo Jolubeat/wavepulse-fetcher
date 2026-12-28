@@ -1,9 +1,9 @@
 # WavePulse fetcher
 
-Tarefa de hora a hora (GitHub Actions) que pede previsões ao [Open-Meteo](https://open-meteo.com) (CC BY 4.0) e as entrega ao servidor da WavePulse, uma app gratuita e não comercial de previsão para surf, bodyboard, skimboard e dia de praia.
+Tarefas automáticas da [WavePulse](https://wavepulse.yoga-app.workers.dev), uma app gratuita e não comercial.
 
-- `plan.json`: os pedidos a fazer (gerado pela app; não editar à mão).
-- `fetch.mjs`: o programa, sem dependências. Cada hora faz uma parte, para cobrir tudo uma vez por dia dentro do limite gratuito.
-- O segredo `INGEST_TOKEN` fica nas definições do repositório (Settings → Secrets and variables → Actions). Nunca no código.
+O segredo `INGEST_TOKEN` fica nas definições do repositório, nunca no código.
 
-Dados meteorológicos: Open-Meteo.com, licença CC BY 4.0.
+Dados: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0), [ECMWF open data](https://www.ecmwf.int/en/forecasts/datasets/open-data) (CC BY 4.0, modificados) e NOAA/NWS.
+
+Todos os direitos reservados sobre o código.
