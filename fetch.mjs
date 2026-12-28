@@ -42,7 +42,8 @@ async function beach(e) {
   const w = (await get(e.weather)) ?? (await get(e.weatherGlobal));
   if (!w) { stats.failed++; return null; }
   const v = (await get(e.waves)) ?? (await get(e.wavesGlobal));
-  return `{"at":"${new Date().toISOString()}","marine":${m},"weather":${w},"waves":${v ?? 'null'}}`;
+  const b = e.wind ? (await get(e.wind)) ?? (await get(e.windGlobal)) : null;
+  return `{"at":"${new Date().toISOString()}","marine":${m},"weather":${w},"waves":${v ?? 'null'},"wind":${b ?? 'null'}}`;
 }
 
 // A bundle: one index line ({"idx":[[key, byteOffset, byteLength], ...]}) then the beaches' bodies back to back.
@@ -55,14 +56,18 @@ async function bundle(b) {
 }
 
 async function group(g) {
-  const answers = [];
-  for (const q of g.requests) {
-    let a = await get(q.url);
-    if (a == null && q.fallback) a = await get(q.fallback);
-    if (a == null && !q.optional) { stats.failed++; return; }
-    answers.push(a ?? 'null');
+  const all = [];
+  for (const list of [g.requests, g.wind ?? []]) {
+    const answers = [];
+    for (const q of list) {
+      let a = await get(q.url);
+      if (a == null && q.fallback) a = await get(q.fallback);
+      if (a == null && !q.optional) { stats.failed++; return; }
+      answers.push(a ?? 'null');
+    }
+    all.push(answers.join(','));
   }
-  await put(g.key, `{"at":"${new Date().toISOString()}","r":[${answers.join(',')}]}`);
+  await put(g.key, `{"at":"${new Date().toISOString()}","r":[${all[0]}],"w":[${all[1]}]}`);
 }
 
 // What to renew (2026-11-27): GitHub ran this "hourly" schedule only ~3 times a day, so a fixed slice per hour left
