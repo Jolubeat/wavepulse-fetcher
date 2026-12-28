@@ -1,0 +1,21 @@
+name: far
+# Sea for days 9-15 from ECMWF's open wave ensemble (see far_waves.py). Twice a day, after each run is published
+# (seen on 2026-12-27: 00Z at 08:26 UTC, 12Z at 20:27 UTC). 0 Open-Meteo requests.
+on:
+  schedule:
+    - cron: '20 9,21 * * *'
+  workflow_dispatch:
+concurrency: { group: far, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  far:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy
+      - run: python far_waves.py
+        env:
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
